@@ -1,0 +1,64 @@
+---
+description: Use direct Jira REST instead of Atlassian MCP (blocked at Red Hat)
+alwaysApply: true
+---
+
+# Jira (Red Hat) — direct REST API
+
+The Atlassian MCP integration is **blocked by Red Hat org policy**. Do **not** rely on the Atlassian MCP plugin for Jira. Use the **Jira Cloud REST API** (`https://developer.atlassian.com/cloud/jira/platform/rest/v3/`) with `curl` and the workspace helper **`scripts/jira-api.sh`**.
+
+**Epic example (CPUX, HCC, local UX review app):** generate the payload with `python3 scripts/build_cpux_ux_review_epic.py`, then `source scripts/jira-api.sh && jira_create_issue_file scripts/jira-payloads/cpux-ux-review-epic.json`. See **`scripts/JIRA-CPUX-UX-REVIEW-EPIC.md`**.
+
+## Base URL
+
+`https://redhat.atlassian.net/rest/api/3`
+
+(Equivalent browse UI base for issues: `https://issues.redhat.com/browse/{KEY}`.)
+
+## Authentication
+
+- **Basic auth**: `ahasan@redhat.com` + API token read from **`~/.jira-token`** (file mode `600`).
+- Example: `curl -s -u "ahasan@redhat.com:$(cat ~/.jira-token)" "https://redhat.atlassian.net/rest/api/3/myself"`
+- **Never** commit `~/.jira-token` or paste the token into the repo.
+
+## Search
+
+Use **`POST /rest/api/3/search/jql`** with a JSON body `{"jql":"...","maxResults":...}`. Do **not** use the legacy **`GET /rest/api/3/search`** pattern.
+
+## Helper script (`scripts/jira-api.sh`)
+
+From repo root, either **`source scripts/jira-api.sh`** and call the functions, or run **`./scripts/jira-api.sh <alias> ...`**.
+
+| Function | Purpose |
+|----------|---------|
+| `jira_search "<JQL>"` | `POST .../search/jql` |
+| `jira_get_issue "KEY"` | `GET .../issue/{key}` |
+| `jira_create_issue '<json>'` | `POST .../issue` |
+| `jira_create_issue_file path` | `POST .../issue` (body = file contents; use for large ADF) |
+| `jira_edit_issue "KEY" '<json>'` | `PUT .../issue/{key}` |
+| `jira_transition_issue "KEY" '<json>'` | `POST .../issue/{key}/transitions` |
+| `jira_get_transitions "KEY"` | `GET .../issue/{key}/transitions` |
+| `jira_add_comment "KEY" "text"` | `POST .../issue/{key}/comment` (ADF body) |
+| `jira_lookup_user "name"` | `GET .../user/search?query=...` |
+| `jira_link_issues "type" "KEY-1" "KEY-2"` | `POST .../issueLink` (inward = KEY-1, outward = KEY-2) |
+
+CLI aliases when executing the script: `search`, `get`, `create`, `create-file`, `edit`, `transition`, `transitions`, `comment`, `user`, `link`.
+
+## UXD custom fields (IDs)
+
+- **Story Points** — `customfield_10028` (number; **Stories** only)
+- **Size** — `customfield_10795` (select: XS / S / M / L / XL; **Epics** only)
+- **Activity Type** — `customfield_10464` (select: Orient / Explore / Make / Monitor / Consult / Enable)
+- **Epic Link** — `customfield_10014` (string; epic key)
+
+## Presenting results
+
+Format issue lists as **markdown tables** with a **Summary** column and a **Link** column using:
+
+`https://issues.redhat.com/browse/{KEY}`
+
+## Errors
+
+If Jira returns **401 Unauthorized**, tell the user to **regenerate** their API token at  
+https://id.atlassian.com/manage-profile/security/api-tokens  
+and update **`~/.jira-token`** (keep `chmod 600`).

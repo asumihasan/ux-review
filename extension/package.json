@@ -1,0 +1,28 @@
+{
+  "name": "ux-review-extension",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite build --watch & esbuild src/background/service-worker.ts src/content/content.ts --bundle --platform=browser --format=esm --outdir=dist --entry-names=[name] --watch",
+    "build": "vite build && node scripts/bundle-workers.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@patternfly/react-core": "^6.4.1",
+    "@patternfly/react-icons": "^6.4.0",
+    "@patternfly/react-styles": "^6.4.0",
+    "@ux-review/core": "file:../packages/ux-review-core",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.1.14",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "esbuild": "^0.25.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.0.1"
+  }
+}
